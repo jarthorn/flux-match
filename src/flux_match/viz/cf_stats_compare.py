@@ -31,7 +31,7 @@ from flux_match.viz.cf_stats import ALL_CELLS_COLUMN, GENERATION_TYPES, HOUR_COL
 BALANCING_AREA = "British Columbia.a"
 
 HOURS_PER_DAY = 24
-SOURCE_DISPLAY = {"coders": "CODERS", "ninja": "renewables.ninja"}
+SOURCE_DISPLAY = {"coders": "CODERS", "ninja": "renewables.ninja", "pyvwf": "PyVWF"}
 SAMPLE_COLORS = {"A": "#1f6f8b", "B": "#c45c26"}
 
 # Non-leap year (cf-stats years are 8760 hours with Feb 29 dropped).
@@ -41,7 +41,8 @@ assert sum(DAYS_IN_MONTH) * HOURS_PER_DAY == HOURS_PER_YEAR
 
 FILENAME_RE = re.compile(
     r"^cf-stats-(?P<generation_type>wind|solar)-(?P<year>\d{4})-"
-    r"(?P<source>coders|ninja)-(?P<timestamp>\d{8}-\d{4})$"
+    f"(?P<source>{'|'.join(WIND_SOURCES)})-"
+    r"(?P<timestamp>\d{8}-\d{4})$"
 )
 
 INTRO_TEMPLATE = (

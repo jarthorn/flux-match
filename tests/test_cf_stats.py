@@ -111,6 +111,10 @@ class PathHelpersTest(unittest.TestCase):
             output_path("wind", 2021, now, wind_source="ninja").name,
             "cf-stats-wind-2021-ninja-20261113-1459.csv",
         )
+        self.assertEqual(
+            output_path("wind", 2021, now, wind_source="pyvwf").name,
+            "cf-stats-wind-2021-pyvwf-20261113-1459.csv",
+        )
 
     def test_output_path_solar_always_coders(self):
         path = output_path("solar", 2021, datetime(2026, 11, 13, 14, 59), wind_source="ninja")
@@ -125,6 +129,11 @@ class PathHelpersTest(unittest.TestCase):
         path = capacity_factor_path("wind", 2021, wind_source="ninja")
         self.assertEqual(path.name, "wind_capacity_factor_2021.csv")
         self.assertEqual(path.parent.name, "ninja")
+
+    def test_capacity_factor_path_wind_pyvwf(self):
+        path = capacity_factor_path("wind", 2021, wind_source="pyvwf")
+        self.assertEqual(path.name, "wind_capacity_factor_2021.csv")
+        self.assertEqual(path.parent.name, "pyvwf")
 
 
 if __name__ == "__main__":

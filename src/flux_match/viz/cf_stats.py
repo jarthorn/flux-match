@@ -1,7 +1,7 @@
 """Hourly population standard deviation of capacity factors within each balancing area.
 
     uv run python -m flux_match.viz.cf_stats --type wind|solar [--year Y] \\
-        [--wind-source coders|ninja]
+        [--wind-source coders|ninja|pyvwf]
 
 Streams a capacity-factor CSV (one column per grid cell, one row per hour) and, for each hour,
 computes the population standard deviation of capacity factors across all cells in each balancing
@@ -9,7 +9,8 @@ area, plus one column for the std across every cell. Output is a CSV with column
 per balancing area (alphabetical), then `all_cells`, and one row per hour 1-8760.
 
 For `--type wind`, `--wind-source` chooses whether `wind_capacity_factor_<year>.csv` is read from
-CODERS (`data/coders/`) or renewables.ninja (`data/ninja/`). Solar always comes from CODERS.
+CODERS (`data/coders/`), renewables.ninja (`data/ninja/`), or PyVWF (`data/pyvwf/`). Solar always
+comes from CODERS.
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ from flux_match.grid_cell_rankings import (
 from flux_match.schema import HOURS_PER_YEAR
 
 GENERATION_TYPES = ("wind", "solar")
-WIND_SOURCES = ("coders", "ninja")
+WIND_SOURCES = ("coders", "ninja", "pyvwf")
 DEFAULT_YEAR = 2021
 HOUR_COLUMN = "h"
 ALL_CELLS_COLUMN = "all_cells"
@@ -43,12 +44,15 @@ ALL_CELLS_COLUMN = "all_cells"
 def capacity_factor_path(generation_type: str, year: int, wind_source: str = "coders") -> Path:
     """Path to the hourly capacity-factor CSV for `generation_type` and `year`.
 
-    Solar always comes from CODERS. Wind comes from CODERS or NINJA according to `wind_source`.
+    Solar always comes from CODERS. Wind comes from CODERS, renewables.ninja, or PyVWF
+    according to `wind_source`.
     """
     if wind_source not in WIND_SOURCES:
         raise ValueError(f"wind_source must be one of {list(WIND_SOURCES)}, got {wind_source!r}")
     if generation_type == "wind" and wind_source == "ninja":
         directory = paths.NINJA_DATA_DIR
+    elif generation_type == "wind" and wind_source == "pyvwf":
+        directory = paths.PYVWF_DATA_DIR
     else:
         directory = paths.CODERS_DATA_DIR
     return directory / f"{generation_type}_capacity_factor_{year}.csv"

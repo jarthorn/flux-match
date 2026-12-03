@@ -5,8 +5,9 @@ change at runtime; parameterized paths are functions. When a path depends on sce
 pass a RunContext (or, for fetch which has no run folder yet, the fetch Config section) and let
 the function here read the keys it needs.
 
-DATA_DIR is the shared data/ folder. CODERS_DATA_DIR and NINJA_DATA_DIR are always
-DATA_DIR/coders and DATA_DIR/ninja (resolved on access, so patching DATA_DIR in tests is enough).
+DATA_DIR is the shared data/ folder. CODERS_DATA_DIR, NINJA_DATA_DIR, and PYVWF_DATA_DIR
+are always DATA_DIR/coders, DATA_DIR/ninja, and DATA_DIR/pyvwf (resolved on access, so
+patching DATA_DIR in tests is enough).
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ if TYPE_CHECKING:
     # Provided at runtime by __getattr__, always derived from DATA_DIR.
     CODERS_DATA_DIR: Path
     NINJA_DATA_DIR: Path
+    PYVWF_DATA_DIR: Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if not (PROJECT_ROOT / "pyproject.toml").is_file():
@@ -53,6 +55,8 @@ def __getattr__(name: str) -> Path:
         return DATA_DIR / "coders"
     if name == "NINJA_DATA_DIR":
         return DATA_DIR / "ninja"
+    if name == "PYVWF_DATA_DIR":
+        return DATA_DIR / "pyvwf"
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 

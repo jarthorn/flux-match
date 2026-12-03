@@ -75,8 +75,14 @@ class CapacityFactorPathTest(unittest.TestCase):
             paths.NINJA_DATA_DIR / "wind_capacity_factor_2021.csv",
         )
 
+    def test_wind_pyvwf_uses_pyvwf_dir(self):
+        self.assertEqual(
+            capacity_factor_path("wind", 2021, wind_source="pyvwf"),
+            paths.PYVWF_DATA_DIR / "wind_capacity_factor_2021.csv",
+        )
+
     def test_solar_always_uses_coders(self):
-        for wind_source in ("coders", "ninja"):
+        for wind_source in ("coders", "ninja", "pyvwf"):
             self.assertEqual(
                 capacity_factor_path("solar", 2021, wind_source=wind_source),
                 paths.CODERS_DATA_DIR / "solar_capacity_factor_2021.csv",

@@ -40,6 +40,11 @@ class ParseFilenameTest(unittest.TestCase):
         self.assertEqual(meta.generation_type, "solar")
         self.assertEqual(meta.source_label, "CODERS")
 
+    def test_pyvwf_display_label(self):
+        meta = parse_cf_stats_filename(Path("cf-stats-wind-2021-pyvwf-20261113-1459.csv"))
+        self.assertEqual(meta.source, "pyvwf")
+        self.assertEqual(meta.source_label, "PyVWF")
+
     def test_rejects_legacy_name_without_year(self):
         with self.assertRaisesRegex(DataError, "does not match"):
             parse_cf_stats_filename(Path("cf-stats-wind-coders-20261114-1128.csv"))

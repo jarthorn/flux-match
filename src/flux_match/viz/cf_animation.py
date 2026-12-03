@@ -1,7 +1,7 @@
 """Animated map of one year of hourly capacity factors, as one self-contained HTML file.
 
     uv run --group viz python -m flux_match.viz.cf_animation --type wind|solar [--year Y] \\
-        [--wind-source coders|ninja]
+        [--wind-source coders|ninja|pyvwf]
 
 Each grid cell is drawn as a rectangle on a Plotly map of Canada, coloured from pale blue (low)
 to deep red (capacity factor 1.0). All 8760 hours are embedded once as gzipped, base64-encoded
@@ -9,7 +9,8 @@ to deep red (capacity factor 1.0). All 8760 hours are embedded once as gzipped, 
 map's single choropleth trace for the current hour. See docs/cf-animation.md.
 
 For `--type wind`, `--wind-source` chooses whether `wind_capacity_factor_<year>.csv` is read from
-CODERS (`data/coders/`) or renewables.ninja (`data/ninja/`). Solar always comes from CODERS.
+CODERS (`data/coders/`), renewables.ninja (`data/ninja/`), or PyVWF (`data/pyvwf/`). Solar always
+comes from CODERS.
 """
 
 import argparse
@@ -37,7 +38,13 @@ from flux_match.schema import HOURS_PER_YEAR
 
 HOURS_PER_DAY = 24
 GENERATION_TYPES = ("wind", "solar")
-WIND_SOURCES = ("coders", "ninja")
+WIND_SOURCES = ("coders", "ninja", "pyvwf")
+# Display name and link for the page intro. Keyed by the folder the file was read from.
+DATA_SOURCE_CREDITS = {
+    "coders": ("CODERS", "https://coders.cme-emh.ca/"),
+    "ninja": ("renewables.ninja", "https://www.renewables.ninja/"),
+    "pyvwf": ("PyVWF", "https://pyvwf.readthedocs.io/"),
+}
 
 # Default to 2021 as the most recent year in the CODERS dataset.
 DEFAULT_YEAR = 2021
@@ -171,12 +178,15 @@ def check_spacing(longitudes: Sequence[float], latitudes: Sequence[float]) -> No
 def capacity_factor_path(generation_type: str, year: int, wind_source: str = "coders") -> Path:
     """Path to the hourly capacity-factor CSV for `generation_type` and `year`.
 
-    Solar always comes from CODERS. Wind comes from CODERS or NINJA according to `wind_source`.
+    Solar always comes from CODERS. Wind comes from CODERS, renewables.ninja, or PyVWF
+    according to `wind_source`.
     """
     if wind_source not in WIND_SOURCES:
         raise ValueError(f"wind_source must be one of {list(WIND_SOURCES)}, got {wind_source!r}")
     if generation_type == "wind" and wind_source == "ninja":
         directory = paths.NINJA_DATA_DIR
+    elif generation_type == "wind" and wind_source == "pyvwf":
+        directory = paths.PYVWF_DATA_DIR
     else:
         directory = paths.CODERS_DATA_DIR
     return directory / f"{generation_type}_capacity_factor_{year}.csv"
@@ -495,12 +505,9 @@ def build_animation(
     frames = load_frames(cf_path, cells)
 
     title = f"Hourly {generation_type} capacity factor, {year}"
-    if wind_source == "ninja":
-        data_source_link = "https://www.renewables.ninja/"
-        data_source_name = "renewables.ninja"
-    else:
-        data_source_link = "https://coders.cme-emh.ca/"
-        data_source_name = "CODERS"
+    # Solar ignores --wind-source: the file, and the credit, are always CODERS.
+    cited = wind_source if generation_type == "wind" else "coders"
+    data_source_name, data_source_link = DATA_SOURCE_CREDITS[cited]
     intro_text = (
         f"This animation shows the hourly capacity factor of {generation_type} generation in "
         f"{year}. Map grid colors show the estimated actual capacity of a generator based "

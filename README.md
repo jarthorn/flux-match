@@ -17,7 +17,7 @@ uv run flux-match select [--scenario NAME [--config ...] | --run DIR]
 uv run flux-match postselect --run output/<run>      # overwrites this step's outputs in place
 uv run flux-match dispatch --run output/<run>
 bin/viz output/<run>                                 # step 6: Streamlit dashboard
-bin/cf-anim --type wind|solar                        # hourly capacity-factor map animation
+bin/cf-anim --type wind|solar [--wind-source coders|ninja|pyvwf]  # hourly capacity-factor map animation
 bin/ba-overview                                      # balancing-area map and demand overview
 bin/batch-summary --batch BATCH                      # summary CSVs and invariants.toml for a batch
 bin/test                                             # lint and unit tests

@@ -35,7 +35,7 @@ flowchart LR
 
 ## New module: `src/flux_match/viz/cf_animation.py`
 
-- CLI via `argparse`: `--type {wind,solar}` (required), `--year` (default: 2021), `--out` (optional override).
+- CLI via `argparse`: `--type {wind,solar}` (required), `--year` (default: 2021), `--wind-source {coders,ninja,pyvwf}` (wind only; default `coders`; PyVWF reads `data/pyvwf/wind_capacity_factor_<year>.csv`), `--out` (optional override).
 - Load cells from `data/coders/grid_cell_info.csv` using `read_csv` from `src/flux_match/io.py` (`grid_cell`, `longitude`, `latitude`, `balancing_area`).
 - Stream the hourly table with the existing `iter_hourly_capacity_factors(path, cells)` from `src/flux_match/grid_cell_rankings.py`. It already validates the header, row count (8760), and the [0, 1] range, and hard fails on bad data. Fill a preallocated `numpy` `uint8` array `(8760, n_cells)` with `round(cf * 255)`.
 - Build cell rectangles: infer the grid spacing from the coordinates (expected 0.625 deg longitude by 0.5 deg latitude) and hard fail if any cell is not on that lattice, then make one GeoJSON `Polygon` per cell centered on its lon/lat.
