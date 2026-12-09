@@ -70,4 +70,32 @@ Hours should be in UTC starting from January 1, 00:00-01:00 UTC. Shift local sta
 
 ## Stats Script
 
-TBD.
+The second script, `process_wind.py` takes a single year as argument. It processes the data in the corresponding wind observations file, returning an error explaining how to fetch the data if no observations are found. The processing will closely resemble the logic of [cf_stats.py](../flux_match/viz/cf_stats.py). A new directory is created for each run, and this directory contains any intermediate files that aggregate the statistical data (see the "Key Statistics" section above). After collecting statistics, this file should produce an HTML report summarizing the statistics. This report should be similar to [cf_stats_compare](../flux_match/viz/cf_stats_compare.py), except with only a single data series. As with that script, the report should display a summary for both a representative balancing area (default to British Columbia but allow it to be modified via a variable), and all of Canada.
+
+### Resolved details
+
+Run it as `uv run --group viz python src/wind-data/process_wind.py YEAR`. Plotly comes from the `viz` dependency group, the same one `cf_stats_compare` uses. Read `data/eccc/wind/wind_observations_<year>.csv`. If that file is missing, exit with an error that names `uv run python src/wind-data/fetch_wind.py YEAR`. Write `output/wind-stats-<year>-<YYYYMMDD-HHMM>/` containing `hourly.csv`, `cells.csv`, `duration.csv`, and `report.html`.
+
+The observations file has hour `h` in the first column (1–8760) and one column per selected cell. Join each cell id to `data/coders/grid_cell_info.csv` for its balancing area. Fail if a cell id is absent, a speed is not a number, or a speed is negative. A blank cell is a missing observation. An explicit `0` is calm and stays in the statistics.
+
+Include a cell only when it has at least 7,884 observed hours, 90% of 8,760. Every other cell is left out of the tables, the duration curve, and the report. Log each excluded cell to stderr with its id, balancing area, and observed-hour count. On the current 2025 file this keeps 553 of 680 cells, and all 13 balancing areas still have at least one. Means, quartiles, spatial averages, and the duration curve use only the included cells. "All of Canada" is those cells, weighted equally, not the full MERRA-2 grid.
+
+`hourly.csv`, `cells.csv`, and `duration.csv` follow the `cf_stats` column layout, with wind speed in km/h. Population standard deviation uses `ddof=0` (one value yields 0.0). Quartiles are the inclusive linear positions, the same ones `statistics.quantiles(..., method="inclusive")` uses. An even median averages the two middle values.
+
+- `hourly.csv` has 8,760 rows. Columns are `h`, then `{area}_std` and `{area}_mean` for each balancing area that has an included cell (alphabetical), then `all_cells_std` and `all_cells_mean`. Each hour uses the included cells in that scope that have a speed in that hour. When a scope has no speed, leave its mean and standard deviation blank, keep the hour row, and log the hour and scope. The line chart breaks at that blank. On the 2025 file, after the 90% cutoff, New Brunswick.a, Newfoundland and Labrador.a, and Prince Edward Island.a each have one such hour.
+- `cells.csv` has one row per included cell, in `grid_cell_info.csv` order: `grid_cell`, `balancing_area`, `annual_mean`, `p25`, `p50`, `p75`. The mean and quartiles use that cell's observed hours only.
+- `duration.csv` sorts each included cell's observed speeds from fastest to slowest. Rank 1 is its fastest observed hour. At rank r, a scope's value is the median across cells in that scope with at least r observations. A scope that has run out of hours is blank in that column. Write ranks from 1 through the last rank any included cell reaches, and stop. The chart's x-axis is `rank / 8760`, as a percentage of a full year, so the curve ends short of 100%. On the 2025 file every included cell reaches rank 7,884, the longest cell reaches rank 8,759, and that last rank is a single cell.
+
+`report.html` is the `cf_stats_compare` chart set drawn for one series. The representative balancing area is a module-level variable defaulting to `British Columbia.a`, the name in `grid_cell_info.csv`. Fail if that area has no included cell. Charts, in the same order as the comparison report:
+
+- box plot of the hourly spatial standard deviations, for the representative area and for all included cells
+- hourly standard deviation through the year, for the representative area
+- hourly standard deviation through the year, for Canada
+- box plot of each cell's annual mean, with one box per balancing area that has included cells, plus Canada
+- hourly mean through the year, for the representative area
+- hourly mean through the year, for Canada
+- box plot of the per-cell p25, p50, and p75, for the representative area and for all included cells
+- median duration curve for the representative area
+- median duration curve for Canada
+
+Axis titles and the surrounding prose describe observed wind speed in km/h at about 10 m. Box plots skip hours left blank. A blank in a time series is a gap in the line.
